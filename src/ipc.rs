@@ -3,6 +3,8 @@
 //! Separated from Layer 0 domain value types so raw `serde_json::Value` envelopes
 //! and verified [`FinishSchema`] payloads stay strictly above the schema boundary.
 
+omnicoach_arch::architecture_component!(Ipc);
+
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
 use std::path::PathBuf;

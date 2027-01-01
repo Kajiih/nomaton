@@ -1,12 +1,12 @@
 """Thin async `run_workflow` effect runner for the compiled `nomaton` binary."""
 
 import asyncio
-from collections.abc import Awaitable, Mapping, Sequence
 import contextlib
 import json
 import math
 import os
 import shutil
+from collections.abc import Awaitable, Mapping, Sequence
 from typing import Any, NamedTuple
 
 from advanced import parallel as bounded_parallel
@@ -147,7 +147,7 @@ def _parse_limit_seconds(raw: Any) -> float | None:
     if raw is None:
         return None
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError(f"max_seconds must be a finite positive number, got {raw!r}")
+        raise TypeError(f"max_seconds must be a finite positive number, got {raw!r}")
     limit = float(raw)
     if not math.isfinite(limit) or limit <= 0.0:
         raise ValueError(f"max_seconds must be a finite positive number, got {raw!r}")
@@ -225,7 +225,9 @@ async def _call_cli(
         if proc.stdin is not None and not proc.stdin.is_closing():
             proc.stdin.close()
         if proc.returncode is None:
-            with contextlib.suppress(ProcessLookupError):  # child may exit concurrently before signal
+            with contextlib.suppress(
+                ProcessLookupError
+            ):  # child may exit concurrently before signal
                 proc.terminate()
             try:
                 await asyncio.wait_for(proc.wait(), timeout=2.0)

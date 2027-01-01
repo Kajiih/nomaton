@@ -5,6 +5,8 @@
 //! `config.yaml`, `agent.json` identity checks, `hooks.json` matcher verification,
 //! and directory-level plugin bundle validation for `nomaton validate`.
 
+omnicoach_arch::architecture_component!(Policy);
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::num::NonZeroU32;

@@ -5,9 +5,6 @@ use std::fmt::Write as _;
 use std::num::NonZeroU32;
 use std::path::Path;
 use std::str::FromStr as _;
-use std::sync::LazyLock;
-
-use regex::Regex;
 
 use super::converge::{
     AntiCheatDecision, BestPassingState, CriticDecision, OracleBatchOutcome, OracleDecision,
@@ -1467,10 +1464,41 @@ fn normalize_question(text: &str) -> String {
         .to_ascii_lowercase()
 }
 
-static DEFERRAL_RE: LazyLock<Result<Regex, regex::Error>> = LazyLock::new(|| {
-    Regex::new(r"(?i)\b(?:wait\s+and\s+see|revisit\s+later|maybe\s+later|decide\s+later|tbd)\b")
-});
+const DEFERRAL_PHRASES: [&str; 5] = [
+    "wait and see",
+    "revisit later",
+    "maybe later",
+    "decide later",
+    "tbd",
+];
 
 fn contains_deferral_phrase(text: &str) -> bool {
-    DEFERRAL_RE.as_ref().is_ok_and(|regex| regex.is_match(text))
+    let mut normalized = String::with_capacity(text.len());
+    let mut prev_ws = false;
+    for character in text.chars() {
+        if character.is_whitespace() {
+            if !prev_ws {
+                normalized.push(' ');
+                prev_ws = true;
+            }
+        } else {
+            for lower in character.to_lowercase() {
+                normalized.push(lower);
+            }
+            prev_ws = false;
+        }
+    }
+    let bytes = normalized.as_bytes();
+    DEFERRAL_PHRASES.iter().any(|phrase| {
+        normalized.match_indices(phrase).any(|(start, matched)| {
+            let end = start + matched.len();
+            let before_ok = start == 0 || !is_word_byte(bytes[start - 1]);
+            let after_ok = end == bytes.len() || !is_word_byte(bytes[end]);
+            before_ok && after_ok
+        })
+    })
+}
+
+const fn is_word_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
 }

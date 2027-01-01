@@ -1,13 +1,15 @@
-//! Thin `clap` CLI for `nomaton`.
+//! Thin `clap` CLI and EPIPE-safe dispatch for `nomaton`.
 //!
 //! `stdout` emits canonical JSON only; all diagnostics and `tracing` logs are
 //! written exclusively to `stderr`.
 
+omnicoach_arch::architecture_component!(Cli);
+
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read as _, Write as _};
 use std::num::NonZeroU64;
 use std::path::PathBuf;
-use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use serde::Serialize;
@@ -27,9 +29,35 @@ use crate::schema::emit_finish_schema;
 use crate::verify::parsers::{default_oracles_for_ecosystem, detect_workspace_ecosystem};
 use crate::verify::runner::run_oracle_command;
 
-/// Parses CLI arguments, executes the selected command, and maps errors to exit codes.
-pub fn run() -> ExitCode {
-    let cli = Cli::parse();
+const EXIT_SIGINT: u8 = 130;
+
+/// Runs the `nomaton` CLI from `args` and returns a process exit code.
+#[must_use]
+pub fn run_from_args<I, T>(args: I) -> u8
+where
+    I: IntoIterator<Item = T>,
+    T: Into<OsString> + Clone,
+{
+    run_from_args_with_interrupt(args, || false)
+}
+
+/// Runs the `nomaton` CLI from `args`, polling `should_interrupt` on cancellation
+/// boundaries so host bindings (such as Python `SIGINT`) can cancel cleanly.
+#[must_use]
+pub fn run_from_args_with_interrupt<I, T, F>(args: I, mut should_interrupt: F) -> u8
+where
+    I: IntoIterator<Item = T>,
+    T: Into<OsString> + Clone,
+    F: FnMut() -> bool,
+{
+    if should_interrupt() {
+        return EXIT_SIGINT;
+    }
+
+    let cli = match Cli::try_parse_from(args) {
+        Ok(parsed) => parsed,
+        Err(error) => return emit_clap_error(&error),
+    };
     let app_command = match cli.command {
         Command::Hook {
             hook: HookCommand::WriteBoundary,
@@ -38,26 +66,27 @@ pub fn run() -> ExitCode {
             let decision = run_write_boundary_stdio(config.as_ref().map_err(String::as_str));
             if let Err(error) = write_json_stdout(&decision) {
                 let _ = writeln!(io::stderr(), "nomaton hook write failed: {error}");
-                return ExitCode::FAILURE;
+                return 1;
             }
-            return ExitCode::SUCCESS;
+            return 0;
         }
         Command::App(command) => command,
     };
 
     init_stderr_tracing();
-    match dispatch(app_command) {
+    match dispatch(app_command, &mut should_interrupt) {
         Ok(code) => code,
         Err(error) => {
             let _ = writeln!(io::stderr(), "nomaton error: {error}");
-            ExitCode::FAILURE
+            1
         }
     }
 }
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "nomaton",
+    name = env!("CARGO_PKG_NAME"),
+    bin_name = env!("CARGO_PKG_NAME"),
     version,
     about = "Deterministic bounded automaton harness"
 )]
@@ -159,7 +188,13 @@ enum HookCommand {
     WriteBoundary,
 }
 
-fn dispatch(command: AppCommand) -> Result<ExitCode, NomatonError> {
+fn dispatch<F>(command: AppCommand, should_interrupt: &mut F) -> Result<u8, NomatonError>
+where
+    F: FnMut() -> bool,
+{
+    if should_interrupt() {
+        return Ok(EXIT_SIGINT);
+    }
     match command {
         AppCommand::Schema { kind } => {
             let schema = match kind {
@@ -170,7 +205,7 @@ fn dispatch(command: AppCommand) -> Result<ExitCode, NomatonError> {
                 SchemaKind::ReviewVerdict => emit_finish_schema::<ReviewVerdict>()?,
             };
             write_json_stdout(&schema)?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Init {
             run_dir,
@@ -202,49 +237,64 @@ fn dispatch(command: AppCommand) -> Result<ExitCode, NomatonError> {
             };
             let created = kernel::init(&run_dir, spec, goal, workspace, default_budget())?;
             write_json_stdout(&json!({ "status": "ok", "created": created }))?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Advance { run_dir } => {
             let effect = kernel::advance(&run_dir)?;
             write_json_stdout(&effect)?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Apply { run_dir } => {
             let result: EffectResult = serde_json::from_str(&read_stdin()?)?;
             kernel::apply(&run_dir, result)?;
             write_json_stdout(&json!({ "status": "ok" }))?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Resume { run_dir } => {
             let input: ResumeInput = serde_json::from_str(&read_stdin()?)?;
             kernel::resume(&run_dir, input)?;
             write_json_stdout(&json!({ "status": "ok" }))?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Oracle { workspace, timeout } => {
             let commands: Vec<OracleCommand> = serde_json::from_str(&read_stdin()?)?;
             let per_command = NonZeroSeconds::new(timeout).as_duration();
             let mut results = Vec::with_capacity(commands.len());
             for command in &commands {
+                if should_interrupt() {
+                    return Ok(EXIT_SIGINT);
+                }
                 results.push(run_oracle_command(command, &workspace, per_command)?);
             }
             write_json_stdout(&results)?;
-            Ok(ExitCode::SUCCESS)
+            Ok(0)
         }
         AppCommand::Validate {
             plugin_dir,
             expected_hook_binary,
         } => {
             let report = validate_plugin_dir(&plugin_dir, expected_hook_binary.as_deref())?;
-            let code = if report.valid {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            };
+            let code = u8::from(!report.valid);
             write_json_stdout(&report)?;
             Ok(code)
         }
     }
+}
+
+fn emit_clap_error(error: &clap::Error) -> u8 {
+    let rendered = error.to_string();
+    let write_result = if error.use_stderr() {
+        io::stderr().write_all(rendered.as_bytes())
+    } else {
+        io::stdout().write_all(rendered.as_bytes())
+    };
+    if let Err(io_error) = write_result {
+        if io_error.kind() == io::ErrorKind::BrokenPipe {
+            return 0;
+        }
+        return 1;
+    }
+    u8::try_from(error.exit_code()).unwrap_or(2)
 }
 
 fn init_stderr_tracing() {
@@ -263,9 +313,30 @@ fn read_stdin() -> Result<String, NomatonError> {
 }
 
 fn write_json_stdout<T: Serialize>(value: &T) -> Result<(), NomatonError> {
-    let mut out = io::stdout().lock();
-    serde_json::to_writer(&mut out, value)?;
-    out.write_all(b"\n")?;
-    out.flush()?;
-    Ok(())
+    let mut buf = serde_json::to_vec(value)?;
+    buf.push(b'\n');
+    let mut out = io::stdout();
+    match out.write_all(&buf).and_then(|()| out.flush()) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+        Err(error) => Err(NomatonError::Io(error)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cli_parses_standard_flags_and_rejects_unknown_subcommand() {
+        assert_eq!(run_from_args(["nomaton", "--version"]), 0);
+        assert_eq!(run_from_args(["nomaton", "--help"]), 0);
+        assert_eq!(run_from_args(["nomaton", "unknown-subcommand"]), 2);
+    }
+
+    #[test]
+    fn cli_returns_sigint_code_when_interrupted() {
+        let code = run_from_args_with_interrupt(["nomaton", "--version"], || true);
+        assert_eq!(code, EXIT_SIGINT);
+    }
 }

@@ -4,6 +4,8 @@
 //! `BTreeMap` order and exposes neither `remove_node` nor `remove_edge`,
 //! eliminating `DiGraph` swap-remove index invalidation and `HashMap` iteration.
 
+omnicoach_arch::architecture_component!(Graph);
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::num::NonZeroU32;
 

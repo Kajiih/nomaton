@@ -21,6 +21,7 @@ rustPlatform.buildRustPackage {
       ./Cargo.toml
       ./Cargo.lock
       ./src
+      (noPycache ./crates)
       (noPycache ./tests)
       cleanPlugin
     ];
@@ -40,7 +41,7 @@ rustPlatform.buildRustPackage {
   '';
 
   postCheck = ''
-    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_workflow_shim.py
   '';
 
   passthru.plugin = fs.toSource {

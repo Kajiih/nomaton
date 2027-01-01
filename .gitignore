@@ -1,15 +1,12 @@
-# Cargo/Rust build output
 /target
+/dist
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.venv/
 
 # Jujutsu state directory
 .jj/
 
-# Insta test framework temporary/pending snapshots
-**/*.pending-snap
-**/*.snap.new
-
-# Local scratch and temporary scripts
+# Local scratch scripts and temporary outputs
 scratch/
-
-# Mutation testing output
-mutants.out*/

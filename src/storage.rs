@@ -11,6 +11,8 @@
 //! (`artifacts/<key>/v<N>.bin`) are written and `fsync`ed *before*
 //! `checkpoint.json` is replaced.
 
+omnicoach_arch::architecture_component!(Storage);
+
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read as _, Seek as _, SeekFrom, Write as _};
 use std::num::NonZeroU32;

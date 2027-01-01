@@ -8,7 +8,10 @@
 //! Internal modules remain crate-private so `dead_code = "deny"` enforces that
 //! no unused production code accumulates behind `pub mod` exports.
 
-mod cli;
+#[doc(hidden)]
+pub mod architecture;
+#[doc(hidden)]
+pub mod cli;
 mod engine;
 mod graph;
 mod hooks;
@@ -19,10 +22,3 @@ mod presets;
 mod schema;
 mod storage;
 mod verify;
-
-use std::process::ExitCode;
-
-/// Runs the `nomaton` CLI entrypoint.
-pub fn run() -> ExitCode {
-    cli::run()
-}

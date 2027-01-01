@@ -1,30 +1,6 @@
 use thiserror::Error;
 
-use super::ids::StateId;
-
-/// Pure domain validation failure produced by Layer 0 constructors and parsers.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
-#[error("invalid {kind} `{value}`: {reason}")]
-pub struct ValidationError {
-    /// Human-readable domain type name.
-    pub kind: &'static str,
-    /// Rejected raw input.
-    pub value: String,
-    /// Reason the value was rejected.
-    pub reason: &'static str,
-}
-
-impl ValidationError {
-    /// Constructs a [`ValidationError`] for `kind` and rejected `value`.
-    #[must_use]
-    pub fn new(kind: &'static str, value: impl Into<String>, reason: &'static str) -> Self {
-        Self {
-            kind,
-            value: value.into(),
-            reason,
-        }
-    }
-}
+use super::ids::{StateId, ValidationError};
 
 /// Domain, graph, persistence, verification, and protocol errors surfaced by `nomaton`.
 #[derive(Debug, Error)]

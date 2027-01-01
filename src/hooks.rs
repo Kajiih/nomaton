@@ -5,6 +5,8 @@
 //! `fail_closed_plugin_paths` runners receive a clear decision rather than a
 //! silent exit failure.
 
+omnicoach_arch::architecture_component!(Hooks);
+
 use std::fs;
 use std::io::{self, Read as _};
 use std::path::{Component, Path, PathBuf};

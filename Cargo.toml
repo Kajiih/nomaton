@@ -1,16 +1,27 @@
 [package]
 name = "nomaton"
-version = "0.1.0"
-edition = "2024"
-description = "Deterministic bounded automaton harness with typed effect protocol, verification loops, and formal reasoning tracking"
+version.workspace = true
+edition.workspace = true
+description.workspace = true
 readme = "README.md"
-repository = "https://github.com/Kajiih/nomaton"
-license = "MIT"
-publish = false
-keywords = ["agent", "automaton", "harness", "verification", "workflow"]
-categories = ["command-line-utilities", "development-tools"]
+repository.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+include = ["/LICENSE", "/README.md", "/src/**"]
 default-run = "nomaton"
 autobins = false
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target }.tar.gz"
+bin-dir = "{ bin }"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.x86_64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-x86_64-unknown-linux-musl.tar.gz"
+
+[package.metadata.binstall.overrides.aarch64-unknown-linux-gnu]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-aarch64-unknown-linux-musl.tar.gz"
 
 [lib]
 name = "nomaton"
@@ -18,11 +29,12 @@ path = "src/lib.rs"
 
 [[bin]]
 name = "nomaton"
-path = "src/main.rs"
+path = "src/bin/nomaton.rs"
 
 [dependencies]
-clap = { version = "4.5", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 fs2 = "0.4"
+omnicoach-arch = "0.0.1"
 petgraph = "0.8"
 regex = "1.11"
 schemars = "1.0"
@@ -46,14 +58,29 @@ pretty_assertions = "1.4"
 proptest = "1.10"
 rstest = "0.27"
 
-[lints.clippy]
+[lints]
+workspace = true
+
+[workspace]
+resolver = "3"
+members = [".", "crates/nomaton-py"]
+default-members = ["."]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+description = "Deterministic bounded automaton harness with typed effect protocol, verification loops, and formal reasoning tracking"
+repository = "https://github.com/Kajiih/nomaton"
+license = "MIT"
+keywords = ["agent", "automaton", "harness", "verification", "workflow"]
+categories = ["command-line-utilities", "development-tools"]
+
+[workspace.lints.clippy]
 allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 cargo = { level = "deny", priority = -1 }
 dbg_macro = "deny"
 expect_used = "deny"
-# Transitive dependencies across serde/schemars/clap/petgraph can pull multiple
-# minor versions of shared crates.
 multiple_crate_versions = "allow"
 nursery = { level = "deny", priority = -1 }
 panic = "deny"
@@ -63,7 +90,7 @@ undocumented_unsafe_blocks = "deny"
 unimplemented = "deny"
 unwrap_used = "deny"
 
-[lints.rust]
+[workspace.lints.rust]
 dead_code = "deny"
 missing_docs = "deny"
 rust_2018_idioms = { level = "deny", priority = -1 }
@@ -71,10 +98,12 @@ unsafe_code = "deny"
 unused = { level = "deny", priority = -1 }
 unused_qualifications = "deny"
 
-[lints.rustdoc]
+[workspace.lints.rustdoc]
 broken_intra_doc_links = "deny"
 private_intra_doc_links = "deny"
 
 [profile.release]
-strip = "symbols"
+# Preserve Mach-O linker ad-hoc LC_CODE_SIGNATURE on Apple Silicon binaries and cdylib wheels;
+# Linux standalone binaries (`strip`) and Linux manylinux_2_28 wheels (`maturin --strip`) strip
+# symbols explicitly in CrabForge's reusable `rust-release-artifacts.yml`.
 lto = "fat"

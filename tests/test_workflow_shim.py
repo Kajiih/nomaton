@@ -1,27 +1,23 @@
 """End-to-end tests for `plugin/workflows/nomaton/workflow.py` against a fake CLI executable."""
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import inspect
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from typing import Any
 import unittest
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 SHIM_PATH = (
-    Path(__file__).resolve().parent.parent
-    / "plugin"
-    / "workflows"
-    / "nomaton"
-    / "workflow.py"
+    Path(__file__).resolve().parent.parent / "plugin" / "workflows" / "nomaton" / "workflow.py"
 )
 
 _FAKE_CLI_SOURCE = inspect.cleandoc(
-    '''
+    """
     import json
     import os
     from pathlib import Path
@@ -52,11 +48,11 @@ _FAKE_CLI_SOURCE = inspect.cleandoc(
         print(json.dumps(entry["effect"]))
     else:
         print(json.dumps({"status": "ok"}))
-    '''
+    """
 )
 
 _ADVANCED_STUB_SOURCE = inspect.cleandoc(
-    '''
+    """
     async def parallel(items, fn, *, max_concurrency=None, return_exceptions=False):
         del max_concurrency
         results = []
@@ -69,11 +65,11 @@ _ADVANCED_STUB_SOURCE = inspect.cleandoc(
                 else:
                     raise
         return results
-    '''
+    """
 )
 
 _DRIVER_SOURCE = inspect.cleandoc(
-    '''
+    """
     import ast
     import asyncio
     import json
@@ -124,7 +120,7 @@ _DRIVER_SOURCE = inspect.cleandoc(
     }
     code = compile(shim_path.read_text(encoding="utf-8"), str(shim_path), "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
     asyncio.run(eval(code, namespace))
-    '''
+    """
 )
 
 
@@ -341,12 +337,12 @@ class WorkflowShimTests(unittest.TestCase):
         self.assertIn("ValueError", result.stderr)
 
     def test_rejects_boolean_max_seconds(self) -> None:
-        """Reject boolean `max_seconds: True` with `ValueError`."""
+        """Reject boolean `max_seconds: True` with `TypeError`."""
         result = _run_shim(
             workflow_args={"run_dir": "/r", "goal": "g", "workspace": "/w", "max_seconds": True},
             effects=[],
         )
-        self.assertIn("ValueError", result.stderr)
+        self.assertIn("TypeError", result.stderr)
 
     def test_rejects_negative_max_seconds(self) -> None:
         """Reject negative `max_seconds: -1` with `ValueError`."""
@@ -359,7 +355,12 @@ class WorkflowShimTests(unittest.TestCase):
     def test_rejects_nan_max_seconds(self) -> None:
         """Reject `NaN` `max_seconds` with `ValueError`."""
         result = _run_shim(
-            workflow_args={"run_dir": "/r", "goal": "g", "workspace": "/w", "max_seconds": float("nan")},
+            workflow_args={
+                "run_dir": "/r",
+                "goal": "g",
+                "workspace": "/w",
+                "max_seconds": float("nan"),
+            },
             effects=[],
         )
         self.assertIn("ValueError", result.stderr)
@@ -418,7 +419,12 @@ class WorkflowShimTests(unittest.TestCase):
     def test_rejects_infinite_max_seconds(self) -> None:
         """Reject `inf` `max_seconds` with `ValueError`."""
         result = _run_shim(
-            workflow_args={"run_dir": "/r", "goal": "g", "workspace": "/w", "max_seconds": float("inf")},
+            workflow_args={
+                "run_dir": "/r",
+                "goal": "g",
+                "workspace": "/w",
+                "max_seconds": float("inf"),
+            },
             effects=[],
         )
         self.assertIn("ValueError", result.stderr)

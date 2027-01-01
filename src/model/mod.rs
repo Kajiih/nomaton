@@ -6,6 +6,8 @@
 //! `?`-ergonomic error type. Every transitive `finish` wire struct and enum enforces
 //! `#[serde(deny_unknown_fields)]` so `schema` emits strict schemas.
 
+omnicoach_arch::architecture_component!(Model);
+
 mod error;
 mod graph;
 mod ids;

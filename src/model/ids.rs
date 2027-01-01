@@ -5,8 +5,31 @@ use std::time::Duration;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
+use thiserror::Error;
 
-use super::error::ValidationError;
+/// Pure domain validation failure produced by Layer 0 constructors and parsers.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("invalid {kind} `{value}`: {reason}")]
+pub struct ValidationError {
+    /// Human-readable domain type name.
+    pub kind: &'static str,
+    /// Rejected raw input.
+    pub value: String,
+    /// Reason the value was rejected.
+    pub reason: &'static str,
+}
+
+impl ValidationError {
+    /// Constructs a [`ValidationError`] for `kind` and rejected `value`.
+    #[must_use]
+    pub fn new(kind: &'static str, value: impl Into<String>, reason: &'static str) -> Self {
+        Self {
+            kind,
+            value: value.into(),
+            reason,
+        }
+    }
+}
 
 const MAX_CONCEPTUAL_FIX_CHARS: usize = 400;
 const SHA256_HEX_LEN: usize = 64;

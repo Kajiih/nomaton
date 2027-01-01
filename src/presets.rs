@@ -3,6 +3,8 @@
 //! Depends strictly on Layer 0 (`crate::model`) and performs no filesystem or
 //! subprocess I/O.
 
+omnicoach_arch::architecture_component!(Presets);
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use clap::ValueEnum;

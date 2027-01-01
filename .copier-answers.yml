@@ -1,0 +1,14 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.7.0
+_src_path: https://github.com/Kajiih/CrabForge
+author_name: Julian Paquerot
+description: Deterministic bounded automaton harness with typed effect protocol, verification
+    loops, and formal reasoning tracking
+github_owner: Kajiih
+github_repo: nomaton
+license: MIT
+package_name: nomaton
+project_type: cli
+publish_crates_io: true
+publish_pypi: true
+python_wheel: true

@@ -4,11 +4,10 @@ use std::ops::Deref;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::error::ValidationError;
 use super::graph::CriticLens;
 use super::ids::{
     ArtifactKey, ArtifactVersionId, ConceptualFix, GraphId, NonEmptyText, NonEmptyVec, Sha256Hex,
-    WorkspaceRelPath,
+    ValidationError, WorkspaceRelPath,
 };
 
 /// Reference to a persisted immutable versioned artifact payload.

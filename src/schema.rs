@@ -7,6 +7,8 @@
 //! schemas, malformed `type` fields, itemless arrays, empty unions, boolean
 //! subschemas, and open object nodes.
 
+omnicoach_arch::architecture_component!(Schema);
+
 use std::collections::BTreeSet;
 
 use schemars::JsonSchema;
