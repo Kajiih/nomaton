@@ -1,0 +1,80 @@
+[package]
+name = "nomaton"
+version = "0.1.0"
+edition = "2024"
+description = "Deterministic bounded automaton harness with typed effect protocol, verification loops, and formal reasoning tracking"
+readme = "README.md"
+repository = "https://github.com/Kajiih/nomaton"
+license = "MIT"
+publish = false
+keywords = ["agent", "automaton", "harness", "verification", "workflow"]
+categories = ["command-line-utilities", "development-tools"]
+default-run = "nomaton"
+autobins = false
+
+[lib]
+name = "nomaton"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nomaton"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+fs2 = "0.4"
+petgraph = "0.8"
+regex = "1.11"
+schemars = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde-saphyr = "2.2"
+serde_json = "1.0"
+sha2 = "0.11"
+strum = { version = "0.28", features = ["derive"] }
+tempfile = "3.22"
+thiserror = "2.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", default-features = false, features = ["process"] }
+
+[dev-dependencies]
+assert_cmd = "2.0"
+insta = { version = "1.48", features = ["json"] }
+pretty_assertions = "1.4"
+proptest = "1.10"
+rstest = "0.27"
+
+[lints.clippy]
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cargo = { level = "deny", priority = -1 }
+dbg_macro = "deny"
+expect_used = "deny"
+# Transitive dependencies across serde/schemars/clap/petgraph can pull multiple
+# minor versions of shared crates.
+multiple_crate_versions = "allow"
+nursery = { level = "deny", priority = -1 }
+panic = "deny"
+pedantic = { level = "deny", priority = -1 }
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+
+[lints.rust]
+dead_code = "deny"
+missing_docs = "deny"
+rust_2018_idioms = { level = "deny", priority = -1 }
+unsafe_code = "deny"
+unused = { level = "deny", priority = -1 }
+unused_qualifications = "deny"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+
+[profile.release]
+strip = "symbols"
+lto = "fat"

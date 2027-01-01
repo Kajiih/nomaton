@@ -1,0 +1,15 @@
+# Cargo/Rust build output
+/target
+
+# Jujutsu state directory
+.jj/
+
+# Insta test framework temporary/pending snapshots
+**/*.pending-snap
+**/*.snap.new
+
+# Local scratch and temporary scripts
+scratch/
+
+# Mutation testing output
+mutants.out*/

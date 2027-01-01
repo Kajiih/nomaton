@@ -1,0 +1,42 @@
+---
+source: src/schema.rs
+expression: escalation
+---
+{
+  "additionalProperties": false,
+  "description": "Structured exception-only escalation request emitted by a worker or the kernel.",
+  "properties": {
+    "context": {
+      "description": "Optional concise non-blank context gathered deterministically before pausing.",
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "options": {
+      "description": "Non-empty list of concrete options presented to the human reviewer.",
+      "items": {
+        "description": "String guaranteed to contain at least one non-whitespace Unicode scalar value.",
+        "minLength": 1,
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "question": {
+      "description": "Concrete non-blank question requiring a human decision.",
+      "minLength": 1,
+      "pattern": "\\S",
+      "type": "string"
+    }
+  },
+  "required": [
+    "question",
+    "options"
+  ],
+  "title": "EscalationRequest",
+  "type": "object"
+}

@@ -1,0 +1,135 @@
+---
+source: src/schema.rs
+expression: code
+---
+{
+  "description": "Stage-typed worker outcome for workspace-mutating code stages.",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "description": "Worker modified files inside the workspace directory.",
+      "properties": {
+        "kind": {
+          "const": "WorkspaceFilesProduced",
+          "type": "string"
+        },
+        "modified_paths": {
+          "description": "Normalized workspace-relative paths created or updated in this round.",
+          "items": {
+            "description": "Normalized workspace-relative path forbidding roots, drive prefixes, control chars, and `..`.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "summary": {
+          "description": "Concise summary of the workspace changes.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "modified_paths",
+        "summary"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "Worker paused to request an exception-only human decision.",
+      "properties": {
+        "kind": {
+          "const": "EscalateHuman",
+          "type": "string"
+        },
+        "request": {
+          "additionalProperties": false,
+          "description": "Structured escalation payload.",
+          "properties": {
+            "context": {
+              "description": "Optional concise non-blank context gathered deterministically before pausing.",
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "options": {
+              "description": "Non-empty list of concrete options presented to the human reviewer.",
+              "items": {
+                "description": "String guaranteed to contain at least one non-whitespace Unicode scalar value.",
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            "question": {
+              "description": "Concrete non-blank question requiring a human decision.",
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            }
+          },
+          "required": [
+            "question",
+            "options"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "request"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "Worker requested a bounded pushdown sub-workflow.",
+      "properties": {
+        "kind": {
+          "const": "PushSubflow",
+          "type": "string"
+        },
+        "request": {
+          "additionalProperties": false,
+          "description": "Structured sub-workflow launch payload.",
+          "properties": {
+            "return_artifact_key": {
+              "description": "Artifact slug promoted back to the caller on completion.",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "sub_goal": {
+              "description": "Scoped objective for the nested sub-workflow.",
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            "target_graph_id": {
+              "description": "Identifier of the target state-graph preset (or current run graph ID).",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_:-]{0,127}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "target_graph_id",
+            "sub_goal",
+            "return_artifact_key"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "kind",
+        "request"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "CodeStepOutcome"
+}

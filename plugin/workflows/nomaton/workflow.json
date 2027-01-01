@@ -1,0 +1,19 @@
+{
+  "name": "nomaton",
+  "description": "Async effect runner driving the compiled nomaton binary.",
+  "entry": "workflow.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "run_dir": { "type": "string", "minLength": 1 },
+      "goal": { "type": "string" },
+      "workspace": { "type": "string", "minLength": 1 },
+      "graph": { "type": "string", "minLength": 1 },
+      "graph_file": { "type": "string", "minLength": 1 },
+      "oracle_file": { "type": "string", "minLength": 1 },
+      "max_seconds": { "type": "number", "exclusiveMinimum": 0 }
+    },
+    "required": ["run_dir", "goal", "workspace"],
+    "additionalProperties": false
+  }
+}

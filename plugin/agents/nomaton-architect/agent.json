@@ -1,0 +1,9 @@
+{
+  "name": "nomaton-architect",
+  "description": "Stateless read-only Tier-0 producer for architecture, design, and RFC stages.",
+  "subagent": true,
+  "mainAgent": false,
+  "configPath": {
+    "relativePathToConfig": "config.yaml"
+  }
+}

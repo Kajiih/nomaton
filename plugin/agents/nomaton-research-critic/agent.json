@@ -1,0 +1,9 @@
+{
+  "name": "nomaton-research-critic",
+  "description": "Stateless read-only Tier-0 clean-room critic for primary-source research and citation grounding.",
+  "subagent": true,
+  "mainAgent": false,
+  "configPath": {
+    "relativePathToConfig": "config.yaml"
+  }
+}

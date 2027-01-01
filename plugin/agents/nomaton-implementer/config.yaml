@@ -1,0 +1,79 @@
+agent_config:
+  mixin_config:
+    pre_invocation_hooks:
+      - name: message_delivery
+        builtin: true
+      - name: context_summary
+        builtin: true
+
+    # Strip user_rules and conversation_transcript; repo conventions (for
+    # example, workspace AGENTS.md) are supplied explicitly in the dispatch
+    # prompt.
+    prompt_sections:
+      - custom:
+          title: "Role for nomaton-implementer"
+          content: |
+            # Nomaton Implementer
+
+            You are `nomaton-implementer`, a workspace-scoped implementation
+            agent. Edit files strictly inside the active workspace, never
+            modify protected agent brain directories, and return your result via
+            the `finish` tool.
+      - builtin_name: guidelines
+      - builtin_name: communication_style
+
+    tools:
+      - name: read_file
+        builtin: true
+      - name: write_file
+        builtin: true
+      - name: edit_file
+        builtin: true
+      - name: run_command
+        builtin: true
+
+    post_invocation_hooks:
+      - name: message_continue_check
+        builtin: true
+      - name: terminal_step_check
+        builtin: true
+      - name: max_generator_invocations_check
+        builtin: true
+      - name: empty_output_continuation_check
+        builtin: true
+      - name: force_invocation
+        builtin: true
+      - name: no_tool_call_check
+        builtin: true
+
+  cascade_config:
+    planner_config:
+      no_tool_summary: true
+      tool_config:
+        permission_config:
+          permissions_v2: true
+          effective_grants:
+            deny:
+              - "mcp(*)"
+        run_command:
+          enable_terminal_sandbox: true
+          read_only_sandbox: false
+          disable_sandbox_bypass: true
+
+  customization_discovery:
+    skills:
+      inherit_user: false
+    workflows:
+      inherit_user: false
+    rules:
+      inherit_user: false
+    plugins:
+      inherit_user: false
+    agents:
+      inherit_user: false
+    hooks:
+      inherit_user: false
+      fail_closed_plugin_paths:
+        - agent_relative: "."
+    mcp:
+      inherit_user: false

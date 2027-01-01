@@ -1,0 +1,295 @@
+---
+source: src/schema.rs
+expression: verdict
+---
+{
+  "description": "Raw critic output preserved verbatim for human escalations (Ironclad Goldfish).",
+  "oneOf": [
+    {
+      "additionalProperties": false,
+      "description": "Critic completed inspection and emitted zero or more findings.",
+      "properties": {
+        "artifact_digest": {
+          "description": "Digest of the candidate deliverable inspected.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "critic_lens": {
+          "description": "Lens executed by the critic.",
+          "oneOf": [
+            {
+              "const": "per-core-idea",
+              "description": "Focused review of one core idea or contract boundary.",
+              "type": "string"
+            },
+            {
+              "const": "holistic",
+              "description": "Whole-change coherence, layering, and interaction review.",
+              "type": "string"
+            },
+            {
+              "const": "first-citizen",
+              "description": "First-principles integration vs. downstream patching review.",
+              "type": "string"
+            },
+            {
+              "const": "research-grounding",
+              "description": "Primary-source citation and factual grounding review.",
+              "type": "string"
+            }
+          ]
+        },
+        "findings": {
+          "description": "Findings ordered by `RepairOrder` then `FindingSeverity` after triage.",
+          "items": {
+            "additionalProperties": false,
+            "description": "Validated review finding guaranteeing blocking evidence and conceptual-fix bounds.\n\nFields are accessible read-only via [`Deref`] so callers cannot mutate a\nconstructed finding into an invalid state.",
+            "properties": {
+              "category": {
+                "description": "Defect category.",
+                "oneOf": [
+                  {
+                    "const": "correctness",
+                    "description": "Algorithmic or runtime correctness bug.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "architecture",
+                    "description": "Module boundary or abstraction layering issue.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "security",
+                    "description": "Confinement, path-safety, or security defect.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "spec_mismatch",
+                    "description": "Deviation from the stage specification or contract.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "citation",
+                    "description": "Missing or inaccurate primary-source citation.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "testing",
+                    "description": "Missing or inadequate test coverage.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "style",
+                    "description": "Naming, clarity, or formatting defect.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "check_key": {
+                "description": "Stable rule or defect key used for oscillation detection.",
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "conceptual_fix": {
+                "description": "Concise conceptual fix (`<= 400` Unicode scalar values, no code blocks or diff hunks).",
+                "maxLength": 400,
+                "minLength": 1,
+                "type": "string"
+              },
+              "falsifiable_evidence": {
+                "description": "Concrete, falsifiable evidence (required non-empty for `S0`/`S1`).",
+                "type": "string"
+              },
+              "repair_order": {
+                "description": "Repair ordering axis (`P0` before `P3`).",
+                "oneOf": [
+                  {
+                    "const": "p0_architectural",
+                    "description": "Architectural, layering, or invariant change.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "p1_functional_api",
+                    "description": "Functional or public API contract defect.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "p2_local_scope",
+                    "description": "Localized implementation or scope fix.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "p3_style_lint",
+                    "description": "Style, naming, or lint polish.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "severity": {
+                "description": "Blocking vs. non-blocking severity.",
+                "oneOf": [
+                  {
+                    "const": "s0_blocker",
+                    "description": "Hard blocker preventing correctness or safety.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "s1_critical",
+                    "description": "Critical defect that must be resolved before convergence.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "s2_improvement",
+                    "description": "Worthwhile non-blocking improvement.",
+                    "type": "string"
+                  },
+                  {
+                    "const": "s3_nit",
+                    "description": "Minor non-blocking polish note.",
+                    "type": "string"
+                  }
+                ]
+              },
+              "target_file": {
+                "description": "Workspace-relative file path implicated by the finding (grounded by the Inquisitor).",
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              "target_line": {
+                "description": "Optional 1-based line number within `target_file`.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "target_symbol": {
+                "description": "Optional symbol name cited in `target_file`.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "check_key",
+              "target_file",
+              "repair_order",
+              "severity",
+              "category",
+              "falsifiable_evidence",
+              "conceptual_fix"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "silent_escalation_flags": {
+          "description": "Flags indicating subtle concerns that should stay visible to humans.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "status": {
+          "const": "completed",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "critic_lens",
+        "artifact_digest",
+        "findings",
+        "silent_escalation_flags"
+      ],
+      "type": "object"
+    },
+    {
+      "additionalProperties": false,
+      "description": "Critic declined to judge instead of rubber-stamping.",
+      "properties": {
+        "artifact_digest": {
+          "description": "Digest of the candidate deliverable inspected.",
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "critic_lens": {
+          "description": "Lens executed by the critic.",
+          "oneOf": [
+            {
+              "const": "per-core-idea",
+              "description": "Focused review of one core idea or contract boundary.",
+              "type": "string"
+            },
+            {
+              "const": "holistic",
+              "description": "Whole-change coherence, layering, and interaction review.",
+              "type": "string"
+            },
+            {
+              "const": "first-citizen",
+              "description": "First-principles integration vs. downstream patching review.",
+              "type": "string"
+            },
+            {
+              "const": "research-grounding",
+              "description": "Primary-source citation and factual grounding review.",
+              "type": "string"
+            }
+          ]
+        },
+        "detail": {
+          "description": "Concise diagnostic explanation.",
+          "type": "string"
+        },
+        "error_code": {
+          "description": "Structured abstention reason.",
+          "oneOf": [
+            {
+              "const": "missing_context",
+              "description": "Required reference or baseline context was missing.",
+              "type": "string"
+            },
+            {
+              "const": "unreadable_source",
+              "description": "A target file or source could not be read.",
+              "type": "string"
+            },
+            {
+              "const": "out_of_scope",
+              "description": "The target fell outside the critic's rubric scope.",
+              "type": "string"
+            },
+            {
+              "const": "ambiguous_rubric",
+              "description": "The rubric itself was contradictory or ambiguous.",
+              "type": "string"
+            },
+            {
+              "const": "tool_failure",
+              "description": "A verification tool failed unexpectedly during review.",
+              "type": "string"
+            }
+          ]
+        },
+        "status": {
+          "const": "declined_to_judge",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "critic_lens",
+        "artifact_digest",
+        "error_code",
+        "detail"
+      ],
+      "type": "object"
+    }
+  ],
+  "title": "ReviewVerdict"
+}

@@ -1,0 +1,74 @@
+agent_config:
+  mixin_config:
+    pre_invocation_hooks:
+      - name: message_delivery
+        builtin: true
+      - name: context_summary
+        builtin: true
+
+    # Omit user_rules, conversation_transcript, and directory_customizations so
+    # personal instructions and author framing never leak into clean-room critique.
+    prompt_sections:
+      - custom:
+          title: "Role for nomaton-code-critic"
+          content: |
+            # Nomaton Code Critic
+
+            You are `nomaton-code-critic`, a stateless, read-only clean-room
+            reviewer. Ground every claim directly in the files and tool outputs
+            you inspect, emit only the JSON payload required by the `finish`
+            tool, and never mutate files.
+      - builtin_name: guidelines
+      - builtin_name: communication_style
+
+    # Primary confinement boundary: omit write_file and edit_file entirely.
+    tools:
+      - name: read_file
+        builtin: true
+      - name: run_command
+        builtin: true
+
+    post_invocation_hooks:
+      - name: message_continue_check
+        builtin: true
+      - name: terminal_step_check
+        builtin: true
+      - name: max_generator_invocations_check
+        builtin: true
+      - name: empty_output_continuation_check
+        builtin: true
+      - name: force_invocation
+        builtin: true
+      - name: no_tool_call_check
+        builtin: true
+
+  cascade_config:
+    planner_config:
+      no_tool_summary: true
+      tool_config:
+        permission_config:
+          permissions_v2: true
+          effective_grants:
+            deny:
+              - "write_file(*)"
+              - "mcp(*)"
+        run_command:
+          enable_terminal_sandbox: true
+          read_only_sandbox: true
+          disable_sandbox_bypass: true
+
+  customization_discovery:
+    skills:
+      inherit_user: false
+    workflows:
+      inherit_user: false
+    rules:
+      inherit_user: false
+    plugins:
+      inherit_user: false
+    agents:
+      inherit_user: false
+    hooks:
+      inherit_user: false
+    mcp:
+      inherit_user: false

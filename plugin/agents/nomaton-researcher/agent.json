@@ -1,0 +1,9 @@
+{
+  "name": "nomaton-researcher",
+  "description": "Stateless read-only Tier-0 producer for research, spike, investigation, and audit stages.",
+  "subagent": true,
+  "mainAgent": false,
+  "configPath": {
+    "relativePathToConfig": "config.yaml"
+  }
+}

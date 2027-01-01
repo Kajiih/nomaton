@@ -1,0 +1,6 @@
+{
+  "name": "nomaton",
+  "displayName": "Nomaton",
+  "description": "Host-portable bounded automaton harness backed by the compiled Rust nomaton binary.",
+  "version": "0.1.0"
+}

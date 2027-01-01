@@ -1,0 +1,9 @@
+{
+  "name": "nomaton-implementer",
+  "description": "Workspace-confined Tier-0 implementer with a fail-closed write-boundary PreToolUse hook.",
+  "subagent": true,
+  "mainAgent": false,
+  "configPath": {
+    "relativePathToConfig": "config.yaml"
+  }
+}

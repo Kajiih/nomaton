@@ -1,0 +1,9 @@
+{
+  "name": "nomaton-code-critic",
+  "description": "Stateless read-only Tier-0 clean-room critic for code and design review stages.",
+  "subagent": true,
+  "mainAgent": false,
+  "configPath": {
+    "relativePathToConfig": "config.yaml"
+  }
+}
